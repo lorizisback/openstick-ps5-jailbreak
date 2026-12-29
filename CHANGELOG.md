@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+- Raise the HEN bootstrapper send timeout from 60 s to 300 s. The 43 MB
+  uncompressed HEN over the OpenStick's Wi-Fi can exceed 60 s, which aborted the
+  transfer after P3 kstuff had already patched SceShellUI.
+
 ## 0.1.2
 - Fix `setup.sh --update` using the old installed version in its summary/config: the repo
   `VERSION` is now retained for the update target while the installed version is

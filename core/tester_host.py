@@ -388,7 +388,9 @@ class State:
                   (os.path.basename(hen_path), len(data), ps5), flush=True)
             target_ports = payload_service_ports(hen_path)
             sock = socket.create_connection((ps5, 9021), timeout=10)
-            sock.settimeout(60)
+            # The uncompressed HEN is ~43 MB. Over the OpenStick's Wi-Fi this
+            # can take well over 60 s; the old timeout aborted mid-transfer.
+            sock.settimeout(300)
             t0 = time.time()
             sock.sendall(data)
             sent_s = time.time() - t0
