@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.5
+- Harden `setup.sh`:
+  - preserve the original argument array through automatic `sudo` elevation
+  - reject conflicting `--update` / `--uninstall` modes in either order
+  - track DNS and HTTPS separately during `--update` so a DNS-only update does
+    not start HTTPS
+  - safer `--uninstall`: inspect units first, skip missing inactive units,
+    abort before deleting files on inspection/stop/disable failure, and require
+    a successful `systemctl daemon-reload` before removing installation data
+- Full live uninstall/reinstall validated on the OpenStick.
+
 ## 0.1.4
 - Correct supported firmware copy to PS5 14.00 and 14.10.
 - Remove unrelated `led-test` copy from setup messages and docs.

@@ -68,10 +68,12 @@ normalize_bool() {
   esac
 }
 
+ORIGINAL_ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
-    --update) MODE="update"; shift ;;
-    --uninstall) MODE="uninstall"; shift ;;
+    --update|--uninstall)
+      [ "$MODE" = "install" ] || [ "$MODE" = "${1#--}" ] || die "--update and --uninstall are mutually exclusive"
+      MODE="${1#--}"; shift ;;
     --yes|-y) ASSUME_YES=1; shift ;;
     --ip) [ $# -ge 2 ] || die "--ip needs an IPv4 address"; ARG_IP="$2"; shift 2 ;;
     --autostart) [ $# -ge 2 ] || die "--autostart needs yes|no"; ARG_AUTOSTART="$(normalize_bool "$2")"; shift 2 ;;
@@ -86,7 +88,7 @@ done
 
 if [ "$(id -u)" -ne 0 ]; then
   if [ -t 0 ] && [ "${PS5JB_NO_SUDO:-0}" != "1" ] && command -v sudo >/dev/null 2>&1; then
-    exec sudo -- "$0" "$@"
+    exec sudo -- "$0" "${ORIGINAL_ARGS[@]}"
   fi
   die "run with sudo: sudo $0 $*"
 fi
@@ -234,10 +236,13 @@ choose_service_user() {
 }
 
 stop_services() {
-  WAS_ACTIVE=0
-  if systemctl is-active --quiet ps5-jailbreak.service 2>/dev/null || systemctl is-active --quiet ps5-jailbreak-dns.service 2>/dev/null; then
-    WAS_ACTIVE=1
-  fi
+  ACTIVE_UNITS=()
+  local unit
+  for unit in ps5-jailbreak-dns.service ps5-jailbreak.service; do
+    if systemctl is-active --quiet "$unit" 2>/dev/null; then
+      ACTIVE_UNITS+=("$unit")
+    fi
+  done
   systemctl stop ps5-jailbreak.service ps5-jailbreak-dns.service ps5jb-led.service 2>/dev/null || true
   sleep 1
 }
@@ -359,7 +364,7 @@ apply_autostart() {
 start_services() {
   local units=()
   if [ "$LED_ENABLED" = "yes" ]; then units+=(ps5jb-led.service); fi
-  units+=(ps5-jailbreak-dns.service ps5-jailbreak.service)
+  units+=("$@")
   systemctl start "${units[@]}" || {
     warn "Service start failed; recent logs:"
     systemctl --no-pager --full status "${units[@]}" 2>&1 | tail -40 || true
@@ -477,11 +482,22 @@ if [ "$MODE" = "uninstall" ]; then
       *) info "Cancelled."; exit 0 ;;
     esac
   fi
-  systemctl stop ps5-jailbreak.service ps5-jailbreak-dns.service ps5jb-led.service 2>/dev/null || true
-  systemctl disable ps5-jailbreak.service ps5-jailbreak-dns.service ps5jb-led.service 2>/dev/null || true
+  units=()
+  for unit in ps5-jailbreak.service ps5-jailbreak-dns.service ps5jb-led.service; do
+    state="$(systemctl show -p LoadState -p ActiveState "$unit")" || die "Cannot inspect $unit; no files removed."
+    # A missing unit file can still have a running service.
+    if [[ "$state" == *"LoadState=not-found"* && "$state" == *"ActiveState=inactive"* ]]; then
+      continue
+    fi
+    units+=("$unit")
+  done
+  if [ "${#units[@]}" -gt 0 ]; then
+    systemctl stop "${units[@]}" || die "Could not stop services; no files removed."
+    systemctl disable "${units[@]}" || die "Could not disable services; no files removed."
+  fi
   rm -f /etc/systemd/system/ps5-jailbreak.service /etc/systemd/system/ps5-jailbreak-dns.service \
         /etc/systemd/system/ps5jb-led.service
-  systemctl daemon-reload 2>/dev/null || true
+  systemctl daemon-reload || die "Could not reload systemd; installation data and configuration kept."
   rm -f /usr/local/bin/ps5jb /usr/local/bin/ps5jb-led /usr/local/bin/ps5jb-ledd
   rm -rf "$INSTALL_DIR" "$CONF_DIR"
   rm -f /run/ps5jb-led.sock
@@ -527,8 +543,8 @@ if [ "$MODE" = "update" ]; then
   write_config
   render_templates
   apply_autostart
-  if [ "$WAS_ACTIVE" -eq 1 ]; then
-    start_services
+  if [ "${#ACTIVE_UNITS[@]}" -gt 0 ]; then
+    start_services "${ACTIVE_UNITS[@]}"
   else
     info "Services were stopped before the update; they were left stopped."
   fi
@@ -608,5 +624,5 @@ fi
 write_config
 render_templates
 apply_autostart
-start_services
+start_services ps5-jailbreak-dns.service ps5-jailbreak.service
 summary
