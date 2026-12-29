@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+- Correct supported firmware copy to PS5 14.00 and 14.10.
+- Remove unrelated `led-test` copy from setup messages and docs.
+
 ## 0.1.3
 - Raise the HEN bootstrapper send timeout from 60 s to 300 s. The 43 MB
   uncompressed HEN over the OpenStick's Wi-Fi can exceed 60 s, which aborted the

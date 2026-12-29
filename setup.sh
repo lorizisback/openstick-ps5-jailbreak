@@ -388,8 +388,6 @@ Status LEDs (optional) use the OpenStick's three LEDs (red:power, green:wlan, bl
     300s timeout)
   Server stopped / DNS down        solid red
 
-The stock `led-test` command remains the sequential red->green->blue tester;
-this installer adds `ps5jb-led` and `ps5jb led`.
 LED
 }
 
@@ -425,7 +423,7 @@ summary() {
     info "Status LEDs are disabled. Re-run setup.sh to enable them."
   fi
   info ""
-  warn "Experimental 14.10 chain: do not use Rest Mode. Keep a full power-off workflow."
+  warn "Experimental 14.00/14.10 chain: do not use Rest Mode. Keep a full power-off workflow."
   warn "HEN 2.1 is the Kraken-compatible build; official 2.1.3 is not compatible."
   info ""
 }
@@ -438,7 +436,7 @@ intro() {
   info "Version: $PS5JB_VERSION   |   Kraken testing: $KRAKEN_TESTING_COMMIT   |   AniketosHEN: $ANIKETOSHEN_VERSION"
   info ""
   info "This turns this OpenStick (Debian) into the DNS + HTTPS server for a"
-  info "PS5 14.10 Galberik 2.0 Full-HEN jailbreak."
+  info "PS5 14.00 and 14.10 Galberik 2.0 Full-HEN jailbreak."
   info ""
   info "It installs:"
   info "  - a split DNS server: manuals.playstation.net -> this box;"

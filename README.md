@@ -1,6 +1,6 @@
 # OpenStick PS5 Jailbreak
 
-A turn-key DNS + HTTPS host for the **Galberik 2.0 Full-HEN** PS5 14.10 jailbreak,
+A turn-key DNS + HTTPS host for the **Galberik 2.0 Full-HEN** PS5 14.00 and 14.10 jailbreak,
 built for the **OpenStick (UZ801 / MSM8916) Debian** device.
 
 Clone it, run the setup wizard, point your PS5 DNS at the OpenStick, and use
@@ -8,7 +8,7 @@ User's Guide to jailbreak the console. Optional boot autostart and optional
 status LEDs are part of the wizard.
 
 > **Unofficial community project.** Not affiliated with Sony, Kraken, AniketosHEN,
-> or the OpenStick project. Experimental 14.10 chain: do not use Rest Mode and
+> or the OpenStick project. Experimental 14.00/14.10 chain: do not use Rest Mode and
 > do not run a real PSN account on a jailbroken console.
 
 ## Features
@@ -32,9 +32,7 @@ status LEDs are part of the wizard.
 
 - **OpenStick / UZ801** (and similar Debian 13 aarch64 sticks) with systemd,
   `apt`, and the OpenStick LED sysfs nodes.
-- **PS5 firmware 14.10** with the Galberik 2.0 experimental chain.
-  The host also carries the 14.00 full page for the same 2.0 chain; other
-  firmware branches are upstream testing work and are not the focus here.
+- **PS5 firmware 14.00 and 14.10** with the Galberik 2.0 experimental chain.
 - HEN: **AniketosHEN 2.1** (Kraken-compatible port). Do **not** update HEN to
   official 2.1.3 via the HEN Update Manager — it is incompatible with this loader.
 
@@ -90,9 +88,7 @@ reopen User's Guide), wait ~10 seconds, power on, and retry.
 ## Status LEDs
 
 The OpenStick has three separate LEDs (`red:power`, `green:wlan`, `blue:wan`).
-The stock `led-test` command is still the sequential red→green→blue tester and
-is not used by the jailbreak. The project controls the LEDs with `ps5jb-ledd` /
-`ps5jb-led`.
+The project controls the LEDs with `ps5jb-ledd` / `ps5jb-led`.
 
 | State | LED |
 |---|---|
@@ -211,7 +207,7 @@ set `collector_url` in `/opt/ps5-jailbreak/relay_config.json` and run
 
 ## Safety and limitations
 
-- Experimental 14.10 chain. Hard power cycles can lead to Safe Mode/reset; back
+- Experimental 14.00/14.10 chain. Hard power cycles can lead to Safe Mode/reset; back
   up saves first. **Rest Mode is unsupported** — use full power-off.
 - No PSN account safety guarantee. Prefer an offline/local profile for
   jailbroken use; keep a real PSN account on a separate clean console.

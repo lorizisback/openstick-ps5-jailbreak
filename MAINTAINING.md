@@ -33,7 +33,7 @@ Deliberately **not** committed:
 ### Steps
 
 1. Refresh the working full package from upstream testing/chain work and test
-   the 2.0 Full-HEN flow end to end on a PS5 14.10.
+   the 2.0 Full-HEN flow end to end on PS5 14.00 and 14.10.
 2. Copy the runtime files above into `core/`. Keep the custom
    `experimental.html` (Load HEN button + `src/chain/arw.js`) and the
    custom `tester_host.py` (P3 kstuff + HEN worker, LED hooks, page events).
