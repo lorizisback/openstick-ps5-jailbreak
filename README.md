@@ -27,6 +27,12 @@ services and an optional controller for the stick’s three LEDs.
 > forced shutdowns can cause data loss. Rest Mode is unsupported. Keep your
 > primary PlayStation Network account off an experimental system.
 
+## Known limitation: HEN transfer time
+
+In our tests, the PS5 took **about 90 seconds** to receive HEN from the
+OpenStick. Transfer times vary by network. We’re actively working to
+reduce the wait.
+
 ## What runs on the stick
 
 The installer adds two network services and an optional LED controller. You can
