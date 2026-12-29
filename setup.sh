@@ -95,6 +95,7 @@ if [ ! -f "$REPO_DIR/core/tester_host.py" ] || [ ! -f "$REPO_DIR/deploy/dnsmasq.
   die "run setup.sh from the root of the openstick-ps5-jailbreak git clone"
 fi
 . "$REPO_DIR/VERSION"
+REPO_VERSION="$PS5JB_VERSION"
 
 validate_ip() {
   [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
@@ -200,6 +201,9 @@ load_existing() {
     EXISTING_AUTOSTART="${PS5JB_AUTOSTART:-}"
     EXISTING_LED="${PS5JB_LED:-}"
     EXISTING_VERSION="${PS5JB_VERSION:-}"
+    # The config's PS5JB_VERSION is the *installed* version; the repo VERSION
+    # is the version being applied. Keep the latter for update/summary.
+    PS5JB_VERSION="$REPO_VERSION"
   fi
 }
 
