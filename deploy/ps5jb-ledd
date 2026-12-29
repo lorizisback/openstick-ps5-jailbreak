@@ -1,0 +1,210 @@
+#!/usr/bin/python3
+"""PS5 jailbreak LED controller (OpenStick UZ801: red:power, green:wlan, blue:wan).
+
+Socket protocol (Unix datagram /run/ps5jb-led.sock, mode 0666):
+  green | red | blue | off   -> solid
+  start                      -> blink blue 0.5s on/off until result/timeout
+  success                    -> blink green 10 cycles @ 250ms, then solid green
+  failure                    -> blink red  10 cycles @ 250ms, then solid green
+
+A blue "start" with no result times out after PS5JB_LED_BLUE_TIMEOUT seconds
+(default 300) and is treated as a failure.
+"""
+import os
+import select
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+LED_DIR = "/sys/class/leds"
+LEDS = {
+    "red": "red:power",
+    "green": "green:wlan",
+    "blue": "blue:wan",
+}
+SOCK_PATH = os.environ.get("PS5JB_LED_SOCKET", "/run/ps5jb-led.sock")
+BLUE_INTERVAL = 0.5
+RESULT_INTERVAL = 0.25
+RESULT_CYCLES = 10
+BLUE_TIMEOUT = float(os.environ.get("PS5JB_LED_BLUE_TIMEOUT", "300"))
+RESULT_STATES = RESULT_CYCLES * 2
+
+running = True
+
+
+def log(message):
+    print("[led] %s" % message, flush=True)
+
+
+def write_sysfs(path, value):
+    try:
+        with open(path, "w", encoding="ascii") as fh:
+            fh.write(value)
+        return True
+    except OSError as exc:
+        log("write %s failed: %s" % (path, exc))
+        return False
+
+
+def ensure_manual_control():
+    for dev in LEDS.values():
+        base = os.path.join(LED_DIR, dev)
+        write_sysfs(os.path.join(base, "trigger"), "none")
+
+
+def set_only(color):
+    """Turn on only `color` (or all off when None)."""
+    for name, dev in LEDS.items():
+        base = os.path.join(LED_DIR, dev)
+        write_sysfs(os.path.join(base, "brightness"), "1" if name == color else "0")
+
+
+class LedDaemon:
+    def __init__(self):
+        self.mode = "solid"
+        self.color = "red"
+        self.on = True
+        self.next_toggle = 0.0
+        self.states_left = 0
+        self.deadline = 0.0
+
+    def solid(self, color):
+        self.mode = "solid"
+        self.color = color
+        self.on = True
+        set_only(color)
+        log("solid %s" % color)
+
+    def all_off(self):
+        self.mode = "off"
+        set_only(None)
+        log("all off")
+
+    def start_blue(self):
+        now = time.monotonic()
+        self.mode = "blue"
+        self.color = "blue"
+        self.on = True
+        self.next_toggle = now + BLUE_INTERVAL
+        self.deadline = now + BLUE_TIMEOUT
+        set_only("blue")
+        log("blue blink started (0.5s on/off, timeout %ds)" % int(BLUE_TIMEOUT))
+
+    def start_result(self, color):
+        now = time.monotonic()
+        self.mode = "result"
+        self.color = color
+        self.on = True
+        self.states_left = RESULT_STATES
+        self.next_toggle = now + RESULT_INTERVAL
+        set_only(color)
+        log("%s result blink started (%d cycles @ 250ms)" % (color, RESULT_CYCLES))
+
+    def handle(self, message):
+        event = str(message).strip().lower()
+        if not event:
+            return
+        if event == "green":
+            self.solid("green")
+        elif event == "red":
+            self.solid("red")
+        elif event == "blue":
+            self.solid("blue")
+        elif event == "off":
+            self.all_off()
+        elif event == "start":
+            self.start_blue()
+        elif event == "success":
+            self.start_result("green")
+        elif event == "failure":
+            self.start_result("red")
+        else:
+            log("ignoring unknown event %r" % event)
+
+    def tick(self, now):
+        if self.mode == "blue":
+            if now >= self.deadline:
+                log("blue timeout with no result -> failure")
+                self.start_result("red")
+                return
+            if now >= self.next_toggle:
+                self.on = not self.on
+                set_only("blue" if self.on else None)
+                self.next_toggle += BLUE_INTERVAL
+        elif self.mode == "result":
+            if now >= self.next_toggle:
+                if self.states_left <= 1:
+                    self.solid("green")
+                    return
+                self.states_left -= 1
+                self.on = not self.on
+                set_only(self.color if self.on else None)
+                self.next_toggle += RESULT_INTERVAL
+
+
+def dns_active():
+    try:
+        return subprocess.run(
+            ["systemctl", "is-active", "--quiet", "ps5-jailbreak-dns.service"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        ).returncode == 0
+    except Exception:
+        return False
+
+
+def main():
+    global running
+    ensure_manual_control()
+    daemon = LedDaemon()
+    initial = "green" if dns_active() else "red"
+    daemon.solid(initial)
+
+    try:
+        os.unlink(SOCK_PATH)
+    except FileNotFoundError:
+        pass
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    sock.bind(SOCK_PATH)
+    os.chmod(SOCK_PATH, 0o666)
+    sock.setblocking(False)
+    log("listening on %s (initial %s)" % (SOCK_PATH, initial))
+
+    def stop(signum, frame):
+        global running
+        running = False
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+
+    try:
+        while running:
+            try:
+                readable, _, _ = select.select([sock], [], [], 0.05)
+            except InterruptedError:
+                continue
+            if readable:
+                try:
+                    message = sock.recv(256).decode("ascii", "replace")
+                except OSError:
+                    message = ""
+                if message:
+                    daemon.handle(message)
+            daemon.tick(time.monotonic())
+    finally:
+        try:
+            sock.close()
+        except OSError:
+            pass
+        try:
+            os.unlink(SOCK_PATH)
+        except FileNotFoundError:
+            pass
+        log("stopped")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

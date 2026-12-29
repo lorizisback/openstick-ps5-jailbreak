@@ -1,0 +1,34 @@
+#!/usr/bin/python3
+"""Send a state event to the ps5jb-ledd LED controller."""
+import os
+import socket
+import sys
+import time
+
+SOCK_PATH = os.environ.get("PS5JB_LED_SOCKET", "/run/ps5jb-led.sock")
+EVENTS = {"green", "red", "blue", "off", "start", "success", "failure"}
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in EVENTS:
+        print("usage: ps5jb-led {green|red|blue|off|start|success|failure}", file=sys.stderr)
+        return 2
+    event = sys.argv[1]
+    for _ in range(20):
+        if os.path.exists(SOCK_PATH):
+            break
+        time.sleep(0.1)
+    try:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+        try:
+            sock.sendto(event.encode("ascii"), SOCK_PATH)
+        finally:
+            sock.close()
+    except OSError as exc:
+        print("ps5jb-led: %s" % exc, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

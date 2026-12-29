@@ -1,0 +1,14 @@
+[Unit]
+Description=PS5 jailbreak LED controller (OpenStick status LEDs)
+Documentation=file:///opt/ps5-jailbreak/README.md
+After=local-fs.target
+Before=ps5-jailbreak-dns.service ps5-jailbreak.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/bin/ps5jb-ledd
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

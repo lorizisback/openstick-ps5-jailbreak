@@ -1,0 +1,138 @@
+#!/bin/bash
+# Control the OpenStick PS5 jailbreak server.
+set -euo pipefail
+CONF="/etc/ps5-jailbreak/config.env"
+LED=no
+AUTOSTART=no
+SOURCE=""
+if [ -r "$CONF" ]; then
+  # shellcheck disable=SC1090
+  . "$CONF"
+  LED="${PS5JB_LED:-no}"
+  AUTOSTART="${PS5JB_AUTOSTART:-no}"
+  SOURCE="${PS5JB_SOURCE:-}"
+fi
+
+units() {
+  local list=(ps5-jailbreak-dns.service ps5-jailbreak.service)
+  if [ "$LED" = "yes" ]; then
+    list=(ps5jb-led.service "${list[@]}")
+  fi
+  printf '%s\n' "${list[@]}"
+}
+
+led() {
+  if [ "$LED" = "yes" ] && [ -x /usr/local/bin/ps5jb-led ]; then
+    sudo /usr/local/bin/ps5jb-led "$@" || true
+  fi
+}
+
+case "${1:-status}" in
+  on|start)
+    mapfile -t U < <(units)
+    sudo systemctl start "${U[@]}"
+    led green
+    ;;
+  off|stop)
+    sudo systemctl stop ps5-jailbreak.service ps5-jailbreak-dns.service
+    led red
+    ;;
+  restart)
+    mapfile -t U < <(units)
+    sudo systemctl restart "${U[@]}"
+    led green
+    ;;
+  status)
+    echo "Autostart: $AUTOSTART   LEDs: $LED   Version: $(sed -n 's/^PS5JB_VERSION="\(.*\)"/\1/p' /opt/ps5-jailbreak/VERSION 2>/dev/null || echo unknown)"
+    mapfile -t U < <(units)
+    systemctl --no-pager --full status "${U[@]}" || true
+    ;;
+  logs)
+    mapfile -t U < <(units)
+    args=()
+    for u in "${U[@]}"; do args+=(-u "$u"); done
+    journalctl "${args[@]}" -f
+    ;;
+  host-on)
+    sudo systemctl start ps5-jailbreak.service
+    if systemctl is-active --quiet ps5-jailbreak-dns.service; then led green; else led red; fi
+    ;;
+  host-off)
+    sudo systemctl stop ps5-jailbreak.service
+    if systemctl is-active --quiet ps5-jailbreak-dns.service; then led green; else led red; fi
+    ;;
+  led)
+    shift
+    if [ "$LED" != "yes" ]; then
+      echo "LED support is not installed. Re-run the installer and enable status LEDs." >&2
+      exit 1
+    fi
+    if [ "$#" -eq 0 ]; then
+      echo "usage: ps5jb led {green|red|blue|off|start|success|failure}" >&2
+      exit 2
+    fi
+    sudo /usr/local/bin/ps5jb-led "$@"
+    ;;
+  enable|disable)
+    mapfile -t U < <(units)
+    if [ "$1" = "enable" ]; then
+      sudo systemctl enable "${U[@]}"
+      sudo sed -i "s/^PS5JB_AUTOSTART=.*/PS5JB_AUTOSTART='yes'/" "$CONF"
+      echo "Autostart enabled."
+    else
+      sudo systemctl disable "${U[@]}"
+      sudo sed -i "s/^PS5JB_AUTOSTART=.*/PS5JB_AUTOSTART='no'/" "$CONF"
+      echo "Autostart disabled (services keep their current state)."
+    fi
+    ;;
+  update)
+    if [ -z "$SOURCE" ] || [ ! -d "$SOURCE" ]; then
+      echo "Update source is not configured. Re-run setup.sh from a fresh git clone." >&2
+      exit 1
+    fi
+    if [ ! -d "$SOURCE/.git" ]; then
+      echo "$SOURCE is not a git checkout; pull the updated repo and run: sudo $SOURCE/setup.sh --update" >&2
+      exit 1
+    fi
+    if ! command -v git >/dev/null 2>&1; then
+      echo "git is required for updates; install it first." >&2
+      exit 1
+    fi
+    echo "== Updating repo: $SOURCE =="
+    if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+      sudo -u "$SUDO_USER" git -C "$SOURCE" pull --ff-only
+    else
+      git -C "$SOURCE" pull --ff-only
+    fi
+    echo "== Applying update =="
+    sudo "$SOURCE/setup.sh" --update
+    ;;
+  version)
+    cat /opt/ps5-jailbreak/VERSION 2>/dev/null || echo "unknown"
+    if [ -n "$SOURCE" ] && [ -d "$SOURCE/.git" ]; then
+      echo "source=$SOURCE commit=$(git -C "$SOURCE" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+    fi
+    ;;
+  help|-h|--help)
+    cat <<'USAGE'
+Usage: ps5jb <command>
+
+  status            show service state
+  on | start        start DNS + exploit host (+ LED green)
+  off | stop        stop host + DNS (+ LED red)
+  restart           restart services
+  host-on           start only the exploit host
+  host-off          stop only the exploit host (DNS stays up)
+  logs              follow logs
+  led <event>       manual LED: green|red|blue|off|start|success|failure
+  enable            start services at boot
+  disable           do not start services at boot
+  update            git pull the repo, then apply the update
+  version           show installed version and source commit
+USAGE
+    ;;
+  *)
+    echo "Unknown command: $1. Run 'ps5jb help'." >&2
+    exit 2
+    ;;
+esac

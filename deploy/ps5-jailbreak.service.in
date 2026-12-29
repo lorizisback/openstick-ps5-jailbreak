@@ -1,0 +1,22 @@
+[Unit]
+Description=Kraken 2.0 Full-HEN PS5 jailbreak host (HTTPS + P3 kstuff + HEN)
+Documentation=file:///opt/ps5-jailbreak/README.md
+After=network-online.target ps5-jailbreak-dns.service@LED_AFTER@
+Wants=network-online.target ps5-jailbreak-dns.service@LED_WANTS@
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+WorkingDirectory=/opt/ps5-jailbreak
+ExecStart=/usr/bin/python3 /opt/ps5-jailbreak/tester_host.py --ip @IP@ --no-dns --no-update
+Restart=always
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

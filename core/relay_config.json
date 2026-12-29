@@ -1,0 +1,4 @@
+{
+  "collector_url": "",
+  "collector_note": "Telemetry is disabled by default. Set a Kraken collector URL here to relay beacons; beacons are always kept locally in beacons.jsonl."
+}

@@ -1,0 +1,15 @@
+# PS5 jailbreak split DNS:
+#   manuals.playstation.net -> this OpenStick
+#   everything else        -> the box's normal resolver
+port=53
+listen-address=@IP@
+bind-interfaces
+no-resolv
+no-hosts
+server=@UPSTREAM@
+address=/manuals.playstation.net/@IP@
+cache-size=1000
+neg-ttl=60
+pid-file=/run/ps5-jailbreak-dnsmasq.pid
+user=@DNS_USER@
+group=@DNS_GROUP@
