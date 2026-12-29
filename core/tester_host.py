@@ -218,11 +218,15 @@ def send_kstuff_to_9021(ps5_ip, path):
     print("[HEN] sending P3 kstuff %s (%d bytes) to %s:9021" %
           (os.path.basename(path), len(data), ps5_ip), flush=True)
     sock = socket.create_connection((ps5_ip, 9021), timeout=10)
-    sock.settimeout(0.5)
+    # A 2 MB P3 ELF can take more than 0.5 s to push to a busy PS5; the old
+    # 0.5 s timeout made sendall() abort with "timed out" right after the
+    # Guide closed. Allow 10 s to send, then use short reads for kstuff logs.
+    sock.settimeout(10.0)
     t0 = time.time()
     sock.sendall(data)
     sent_s = time.time() - t0
     print("[HEN] kstuff sent in %.2fs; waiting for installation" % sent_s, flush=True)
+    sock.settimeout(0.5)
     deadline = time.time() + 12.0
     buf = b""
     ok = False
