@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">OpenStick PS5 Jailbreak</title>
+  <rect x="38" y="7" width="52" height="40" rx="5" fill="#4185ff" stroke="#fff" stroke-width="4"/>
+  <g fill="#101c38">
+    <rect x="48" y="15" width="10" height="10" rx="1.5"/>
+    <rect x="70" y="15" width="10" height="10" rx="1.5"/>
+    <rect x="19" y="33" width="90" height="88" rx="21" stroke="#fff" stroke-width="4"/>
+  </g>
+  <path fill="#fff" d="M51 48h26c10 0 15 6 18 17l3 14c2 11-8 16-15 9l-8-8H53l-8 8c-7 7-17 2-15-9l3-14c3-11 8-17 18-17Z"/>
+  <path stroke="#101c38" stroke-width="6" stroke-linecap="round" d="M43 65h14m-7-7v14"/>
+  <circle cx="74" cy="69" r="4" fill="#101c38"/>
+  <circle cx="83" cy="61" r="4" fill="#101c38"/>
+  <circle cx="48" cy="105" r="4.5" fill="#ff6475"/>
+  <circle cx="64" cy="105" r="4.5" fill="#43e59a"/>
+  <circle cx="80" cy="105" r="4.5" fill="#54acff"/>
+</svg>

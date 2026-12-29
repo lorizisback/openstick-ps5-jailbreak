@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.svg" width="96" height="96" alt="OpenStick with a gamepad and three status lights">
+
 # OpenStick PS5 Jailbreak
 
 **Local DNS, HTTPS and status lights on a USB-sized Debian computer.**
