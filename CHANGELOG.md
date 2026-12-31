@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6
+- Refresh README with the OpenStick logo, AI disclosure, and documented HEN
+  transfer-time limitation.
+- Install the README `assets/` directory alongside the docs so the logo renders
+  in `/opt/ps5-jailbreak`.
+- Refresh the full local dependency bundle: PatchRadar 01.000.008, KrakenMount
+  0.6.5, PS5Upload 14.0.21. No chain/HEN/SMP changes.
+
 ## 0.1.5
 - Harden `setup.sh`:
   - preserve the original argument array through automatic `sudo` elevation

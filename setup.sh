@@ -263,6 +263,7 @@ copy_core() {
   for f in README.md CREDITS.md LICENSE MAINTAINING.md; do
     [ -f "$REPO_DIR/$f" ] && cp -a "$REPO_DIR/$f" "$INSTALL_DIR/$f"
   done
+  [ -d "$REPO_DIR/assets" ] && cp -a "$REPO_DIR/assets" "$INSTALL_DIR/assets"
   install -d -m 700 "$INSTALL_DIR/certs"
   if [ -n "$cert_tmp" ]; then
     cp -p "$cert_tmp" "$INSTALL_DIR/certs/localhost.pem"

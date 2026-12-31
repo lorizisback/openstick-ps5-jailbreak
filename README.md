@@ -22,7 +22,7 @@ services and an optional controller for the stick’s three LEDs.
 | **Hardware** | OpenStick UZ801 · MSM8916 · ARM64 |
 | **Operating system** | Debian 13 with systemd and APT |
 | **Console firmware** | PS5 14.00 and 14.10 · experimental |
-| **Installer** | [Version 0.1.5](CHANGELOG.md#015) · [Source](setup.sh) |
+| **Installer** | [Version 0.1.6](CHANGELOG.md#016) · [Source](setup.sh) |
 
 > [!WARNING]
 > Back up your saves. The experimental software can freeze the console, and
